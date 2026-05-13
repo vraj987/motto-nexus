@@ -10,7 +10,7 @@ import { StageBadge } from "@/components/projects/StageBadge";
 import type { Project } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/projects")({
+export const Route = createFileRoute("/projects/")({
   component: ProjectsPage,
 });
 
