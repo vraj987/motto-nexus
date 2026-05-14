@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
-import { ChevronRight, FileText, Home, ListChecks, LogOut, PlusCircle, Shield, Trash2, User } from "lucide-react";
+import { ChevronRight, FileText, Home, ListChecks, LogOut, Phone, PlusCircle, Shield, Trash2, User } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/lib/store";
 import { toast } from "sonner";
 
@@ -19,6 +20,7 @@ const nav = [
 
 function MorePage() {
   const navigate = useNavigate();
+  const user = useAuth((s) => s.user);
   const logout = useAuth((s) => s.logout);
   const [logoutOpen, setLogoutOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
@@ -26,6 +28,30 @@ function MorePage() {
   return (
     <AppLayout title="More">
       <div className="max-w-2xl mx-auto space-y-5">
+        {/* Profile card */}
+        <Link
+          to="/profile"
+          className="block bg-card border border-border rounded-2xl shadow-card overflow-hidden hover:border-primary/40 transition group"
+        >
+          <div className="bg-gradient-primary h-16" />
+          <div className="px-5 pb-5 -mt-8 flex items-end gap-4">
+            <Avatar className="h-16 w-16 ring-4 ring-card">
+              <AvatarFallback className="bg-primary/20 text-primary font-display text-xl font-semibold">
+                {user?.fullName?.split(" ").map((n) => n[0]).join("").slice(0, 2) || "U"}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0 pb-1">
+              <h2 className="font-display text-base font-semibold truncate">{user?.fullName ?? "User"}</h2>
+              <p className="text-xs text-muted-foreground truncate">Code · {user?.code ?? "—"}</p>
+            </div>
+            <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition mb-2" />
+          </div>
+          <div className="px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 gap-2 -mt-1">
+            <InfoRow icon={Phone} label="Mobile" value={user?.mobile ? `+91 ${user.mobile}` : "—"} />
+            <InfoRow icon={User} label="Code" value={user?.code ?? "—"} />
+          </div>
+        </Link>
+
         <Section>
           {nav.map((n) => (
             <Row key={n.to} icon={n.icon} label={n.label} to={n.to} />
@@ -66,6 +92,20 @@ function MorePage() {
         onConfirm={() => { logout(); toast.success("Account deleted"); navigate({ to: "/login" }); }}
       />
     </AppLayout>
+  );
+}
+
+function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string }) {
+  return (
+    <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-muted/40">
+      <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary grid place-items-center">
+        <Icon className="h-3.5 w-3.5" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-semibold">{label}</p>
+        <p className="text-sm font-medium truncate">{value}</p>
+      </div>
+    </div>
   );
 }
 
