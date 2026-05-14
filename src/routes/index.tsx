@@ -4,6 +4,18 @@ import { useProjects, useAuth } from "@/lib/store";
 import { ListChecks, PlusCircle, Layers, TrendingUp } from "lucide-react";
 import { StageBadge } from "@/components/projects/StageBadge";
 import { format } from "date-fns";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  PieChart,
+  Pie,
+  Cell,
+  CartesianGrid,
+} from "recharts";
 
 export const Route = createFileRoute("/")({
   component: HomePage,
@@ -33,6 +45,17 @@ function Dashboard() {
     .sort((a, b) => +new Date(b.dateOfRegistration) - +new Date(a.dateOfRegistration))
     .slice(0, 4);
 
+  const stageData = [
+    { name: "Design", value: counts.design, fill: "hsl(var(--chart-1, 220 90% 56%))" },
+    { name: "Sample", value: counts.sample, fill: "hsl(var(--chart-2, 280 70% 60%))" },
+    { name: "Mock Up", value: counts.mockup, fill: "hsl(var(--chart-3, 35 90% 55%))" },
+    { name: "Supply", value: counts.supply, fill: "hsl(var(--chart-4, 145 65% 45%))" },
+  ];
+
+  const cityMap = new Map<string, number>();
+  projects.forEach((p) => cityMap.set(p.city, (cityMap.get(p.city) || 0) + 1));
+  const cityData = Array.from(cityMap.entries()).map(([name, value]) => ({ name, value }));
+
   return (
     <div className="max-w-6xl mx-auto space-y-8">
       <section className="bg-gradient-primary rounded-2xl p-6 sm:p-8 text-primary-foreground shadow-elevated relative overflow-hidden">
@@ -57,6 +80,48 @@ function Dashboard() {
         <Stat icon={TrendingUp} label="Design Selection" value={counts.design} tint="design" />
         <Stat icon={TrendingUp} label="Sample Submitted" value={counts.sample} tint="sample" />
         <Stat icon={TrendingUp} label="Supply On Going" value={counts.supply} tint="supply" />
+      </section>
+
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-card border border-border rounded-xl p-5 shadow-card">
+          <h3 className="font-display font-semibold text-base mb-1">Projects by Stage</h3>
+          <p className="text-xs text-muted-foreground mb-4">Distribution across pipeline</p>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={stageData} dataKey="value" nameKey="name" innerRadius={50} outerRadius={85} paddingAngle={3}>
+                  {stageData.map((d, i) => <Cell key={i} fill={d.fill} />)}
+                </Pie>
+                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            {stageData.map((d) => (
+              <div key={d.name} className="flex items-center gap-2 text-xs">
+                <span className="h-2.5 w-2.5 rounded-sm" style={{ background: d.fill }} />
+                <span className="text-muted-foreground">{d.name}</span>
+                <span className="ml-auto font-semibold">{d.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-card border border-border rounded-xl p-5 shadow-card">
+          <h3 className="font-display font-semibold text-base mb-1">Projects by City</h3>
+          <p className="text-xs text-muted-foreground mb-4">Active site locations</p>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={cityData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} cursor={{ fill: "hsl(var(--muted) / 0.4)" }} />
+                <Bar dataKey="value" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
       </section>
 
       <section>
