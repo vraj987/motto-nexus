@@ -130,7 +130,7 @@ export const useProjects = create<ProjectsState>((set, get) => ({
 interface AuthState {
   user: User | null;
   isAuthed: boolean;
-  login: (code: string) => void;
+  login: (mobile: string) => void;
   register: (u: User) => void;
   logout: () => void;
   updateUser: (u: Partial<User>) => void;
@@ -139,8 +139,8 @@ interface AuthState {
 export const useAuth = create<AuthState>((set) => ({
   user: { fullName: "Arjun Desai", code: "MP-1042", mobile: "9876500001" },
   isAuthed: true,
-  login: (code) =>
-    set({ isAuthed: true, user: { fullName: "Arjun Desai", code, mobile: "9876500001" } }),
+  login: (mobile) =>
+    set({ isAuthed: true, user: { fullName: "Arjun Desai", code: "MP-1042", mobile } }),
   register: (u) => set({ isAuthed: true, user: u }),
   logout: () => set({ isAuthed: false, user: null }),
   updateUser: (u) =>
