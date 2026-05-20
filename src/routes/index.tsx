@@ -1,9 +1,11 @@
+// routes/index.tsx - Add useEffect to load projects
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useProjects, useAuth } from "@/lib/store";
 import { ListChecks, PlusCircle, Layers, TrendingUp } from "lucide-react";
 import { StageBadge } from "@/components/projects/StageBadge";
 import { format } from "date-fns";
+import * as React from "react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -31,7 +33,25 @@ function HomePage() {
 
 function Dashboard() {
   const projects = useProjects((s) => s.projects);
+  const loading = useProjects((s) => s.loading);
+  const loadProjects = useProjects((s) => s.loadProjects);
   const user = useAuth((s) => s.user);
+
+  // Load projects on mount
+  React.useEffect(() => {
+    loadProjects();
+  }, []);
+
+  if (loading && projects.length === 0) {
+    return (
+      <div className="max-w-6xl mx-auto space-y-8">
+        <div className="text-center py-20">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+          <p className="mt-4 text-muted-foreground">Loading projects...</p>
+        </div>
+      </div>
+    );
+  }
 
   const counts = {
     total: projects.length,

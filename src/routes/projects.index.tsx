@@ -22,7 +22,7 @@ export const Route = createFileRoute("/projects/")({
   component: ProjectsPage,
 });
 
-type SortKey = keyof Pick<Project, "builderFirm" | "city" | "stage" | "contactName" | "dateOfRegistration">;
+type SortKey = keyof Pick<Project, "id" | "builderFirm" | "siteAddress" | "contactName" | "city" | "stage" | "dateOfRegistration">;
 
 const STAGES: Stage[] = ["Design Selection Done", "Sample Submitted", "Mock Up Done", "Supply On Going"];
 const PAGE_SIZE = 5;
@@ -54,7 +54,8 @@ const emptyFilters: ApiFilters = { builderFirm: "", city: "", stage: "" };
 function ProjectsPage() {
   const projects = useProjects((s) => s.projects);
   const [query, setQuery] = React.useState("");
-  const [sortKey, setSortKey] = React.useState<SortKey>("dateOfRegistration");
+  // Change these two useState defaults:
+  const [sortKey, setSortKey] = React.useState<SortKey>("id");
   const [sortDir, setSortDir] = React.useState<"asc" | "desc">("desc");
 
   // Filters that go to the API
@@ -89,6 +90,17 @@ function ProjectsPage() {
       );
     }
     return [...list].sort((a, b) => {
+      // Handle id as numeric sort
+      if (sortKey === "id") {
+        const cmp = Number(a.id) - Number(b.id);
+        return sortDir === "asc" ? cmp : -cmp;
+      }
+      // Handle date as date sort
+      if (sortKey === "dateOfRegistration") {
+        const cmp = +new Date(a.dateOfRegistration) - +new Date(b.dateOfRegistration);
+        return sortDir === "asc" ? cmp : -cmp;
+      }
+      // Handle all other fields as string sort
       const av = a[sortKey] ?? "";
       const bv = b[sortKey] ?? "";
       const cmp = String(av).localeCompare(String(bv), undefined, { numeric: true });
@@ -107,8 +119,13 @@ function ProjectsPage() {
   React.useEffect(() => { setPage(1); }, [applied, query]);
 
   const toggleSort = (k: SortKey) => {
-    if (sortKey === k) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    else { setSortKey(k); setSortDir("asc"); }
+    if (sortKey === k) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(k);
+      // Default to desc for ID, asc for other fields
+      setSortDir(k === "id" ? "desc" : "asc");
+    }
   };
 
   const applyFilters = () => { setApplied(draft); setFiltersOpen(false); };
@@ -121,9 +138,9 @@ function ProjectsPage() {
   const downloadCsv = () => {
     if (filtered.length === 0) return toast.error("Nothing to download");
     const headers = [
-      "Builder Firm","Site Address","Contact Name","Contact Number","City",
-      "Stage","Date of Registration","Requirement","Req Month","Req Year",
-      "Dealer Name","Note","Products",
+      "Builder Firm", "Site Address", "Contact Name", "Contact Number", "City",
+      "Stage", "Date of Registration", "Requirement", "Req Month", "Req Year",
+      "Dealer Name", "Note", "Products",
     ];
     const esc = (v: unknown) => {
       const s = String(v ?? "").replace(/"/g, '""');
@@ -302,9 +319,9 @@ function ProjectsPage() {
                 <table className="w-full text-sm">
                   <thead className="bg-muted/40">
                     <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                      <Th>#</Th>
+                      <SortableTh label="ID" k="id" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                       <SortableTh label="Builder Firm" k="builderFirm" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                      <Th>Site Address</Th>
+                      <SortableTh label="Site Address" k="siteAddress" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                       <SortableTh label="Contact" k="contactName" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                       <SortableTh label="City" k="city" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                       <SortableTh label="Stage" k="stage" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
@@ -315,7 +332,8 @@ function ProjectsPage() {
                   <tbody>
                     {paged.map((p, i) => (
                       <tr key={p.id} className={cn("border-t border-border hover:bg-muted/30 transition", i % 2 === 1 && "bg-muted/10")}>
-                        <td className="px-4 py-3 text-muted-foreground">{(safePage - 1) * PAGE_SIZE + i + 1}</td>
+                        {/* Display actual project_id instead of sequential number */}
+                        <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{p.id}</td>
                         <td className="px-4 py-3 font-medium text-foreground">{p.builderFirm}</td>
                         <td className="px-4 py-3 text-muted-foreground max-w-xs truncate">{p.siteAddress}</td>
                         <td className="px-4 py-3">
@@ -341,14 +359,16 @@ function ProjectsPage() {
               </div>
             </div>
 
-            {/* Pagination */}
-            <Pagination
-              page={safePage}
-              totalPages={totalPages}
-              total={filtered.length}
-              pageSize={PAGE_SIZE}
-              onChange={setPage}
-            />
+            {/* Pagination - only show on desktop (lg breakpoint) */}
+            <div className="hidden lg:block">
+              <Pagination
+                page={safePage}
+                totalPages={totalPages}
+                total={filtered.length}
+                pageSize={PAGE_SIZE}
+                onChange={setPage}
+              />
+            </div>
           </>
         )}
       </div>

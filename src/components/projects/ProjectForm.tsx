@@ -1,6 +1,6 @@
 import * as React from "react";
 import { format } from "date-fns";
-import { CalendarIcon, Plus, Trash2 } from "lucide-react";
+import { CalendarIcon, Plus, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,7 +12,7 @@ import { StageSelect } from "./StageSelect";
 import { cn } from "@/lib/utils";
 import type { Project, Product, Stage } from "@/lib/types";
 
-const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 interface FormState {
   builderFirm: string;
@@ -30,7 +30,28 @@ interface FormState {
   products: Product[];
 }
 
-const emptyProduct = (): Product => ({ id: crypto.randomUUID(), size: "", design: "", qty: "" });
+// Add this helper function at the top of your file
+const generateUUID = (): string => {
+  // Try to use crypto.randomUUID() if available
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+
+  // Fallback method for older browsers/unsafe contexts
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+};
+
+// Replace the emptyProduct function
+const emptyProduct = (): Product => ({
+  id: generateUUID(),
+  size: "",
+  design: "",
+  qty: ""
+});
 
 const fromProject = (p?: Project): FormState => ({
   builderFirm: p?.builderFirm ?? "",
@@ -54,9 +75,10 @@ interface Props {
   onCancel: () => void;
   submitLabel?: string;
   extraActions?: React.ReactNode;
+  loading?: boolean;
 }
 
-export function ProjectForm({ project, onSubmit, onCancel, submitLabel = "Save Project", extraActions }: Props) {
+export function ProjectForm({ project, onSubmit, onCancel, submitLabel = "Save Project", extraActions, loading = false }: Props) {
   const [s, setS] = React.useState<FormState>(() => fromProject(project));
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
@@ -188,7 +210,7 @@ export function ProjectForm({ project, onSubmit, onCancel, submitLabel = "Save P
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-2">
             <div className="h-8 w-8 rounded-lg bg-primary/10 grid place-items-center text-primary text-sm font-semibold">2</div>
-            <h3 className="font-display font-semibold text-base">Products Required</h3>
+            <h3 className="font-display font-semibold text-base">Requirement</h3>
           </div>
           <span className="text-xs text-muted-foreground">{s.products.length} item{s.products.length !== 1 && "s"}</span>
         </div>
@@ -206,7 +228,7 @@ export function ProjectForm({ project, onSubmit, onCancel, submitLabel = "Save P
                 <Input value={p.design} onChange={(e) => setProduct(p.id, { design: e.target.value })} placeholder="Design name/code" />
               </div>
               <div className="col-span-3 sm:col-span-3">
-                <Label className="text-xs text-muted-foreground">Qty (Sqft)</Label>
+                <Label className="text-xs text-muted-foreground">QTY APPROX SQFT</Label>
                 <Input type="number" inputMode="numeric" value={p.qty} onChange={(e) => setProduct(p.id, { qty: e.target.value })} placeholder="500" />
               </div>
               <div className="col-span-2 sm:col-span-1">
@@ -230,6 +252,7 @@ export function ProjectForm({ project, onSubmit, onCancel, submitLabel = "Save P
           type="button"
           variant="outline"
           onClick={addProduct}
+          disabled={loading}
           className="mt-4 w-full border-dashed border-primary/40 text-primary hover:bg-primary/5"
         >
           <Plus className="h-4 w-4 mr-2" /> Add Product
@@ -240,8 +263,11 @@ export function ProjectForm({ project, onSubmit, onCancel, submitLabel = "Save P
 
       {/* Sticky actions on mobile */}
       <div className="sticky bottom-0 -mx-5 sm:-mx-6 px-5 sm:px-6 py-3 bg-card/95 backdrop-blur border-t border-border flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
-        <Button type="button" variant="outline" onClick={onCancel} className="sm:w-32">Cancel</Button>
-        <Button type="submit" className="sm:w-44 bg-gradient-primary text-primary-foreground hover:opacity-95">{submitLabel}</Button>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={loading} className="sm:w-32">Cancel</Button>
+        <Button type="submit" disabled={loading} className="sm:w-44 bg-gradient-primary text-primary-foreground hover:opacity-95">
+          {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+          {submitLabel}
+        </Button>
       </div>
     </form>
   );

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { useAuth } from "@/lib/store";
+import { sendOtpApi, verifyOtpApi } from "@/lib/api";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/login")({
@@ -17,34 +18,93 @@ function LoginPage() {
   const [mobile, setMobile] = React.useState("");
   const [otp, setOtp] = React.useState("");
   const [resendIn, setResendIn] = React.useState(0);
-  const navigate = useNavigate();
-  const login = useAuth((s) => s.login);
+  const [loading, setLoading] = React.useState(false);
 
+  const navigate = useNavigate();
+  const loginWithApiUser = useAuth((s) => s.loginWithApiUser);
+
+  // Countdown timer for resend
   React.useEffect(() => {
     if (resendIn <= 0) return;
     const t = setTimeout(() => setResendIn((s) => s - 1), 1000);
     return () => clearTimeout(t);
   }, [resendIn]);
 
-  const sendOtp = (e: React.FormEvent) => {
+  // ── Step 1: Send OTP ────────────────────────────────────────────────────────
+  const sendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^\d{10}$/.test(mobile)) return toast.error("Enter a valid 10-digit mobile number");
-    setStep("otp");
-    setResendIn(30);
-    toast.success(`OTP sent to +91 ${mobile}`, { description: "Use 123456 for demo" });
+    if (!/^\d{10}$/.test(mobile)) {
+      toast.error("Enter a valid 10-digit mobile number");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await sendOtpApi(mobile);
+      if (res.status === "1") {
+        setStep("otp");
+        setResendIn(30);
+        setOtp("");
+        toast.success(`OTP sent to +91 ${mobile}`);
+      } else {
+        toast.error(res.error || "Failed to send OTP");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Network error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const verify = (e: React.FormEvent) => {
+  // ── Step 2: Verify OTP ──────────────────────────────────────────────────────
+  const verify = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (otp.length !== 6) return toast.error("Enter the 6-digit OTP");
-    login(mobile);
-    toast.success("Welcome back!");
-    navigate({ to: "/" });
+    if (otp.length !== 6) {
+      toast.error("Enter the 6-digit OTP");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await verifyOtpApi(mobile, otp);
+      if (res.status === "1" && res.result && res.result.length > 0) {
+         localStorage.setItem("Loginmobilenumber", mobile);
+        loginWithApiUser(res.result[0]); // store full user row
+        toast.success("Welcome back!");
+        navigate({ to: "/" });
+      } else {
+        toast.error(res.error || "Invalid OTP. Please try again.");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Network error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ── Resend OTP ──────────────────────────────────────────────────────────────
+  const resendOtp = async () => {
+    setLoading(true);
+    try {
+      const res = await sendOtpApi(mobile);
+      if (res.status === "1") {
+        setResendIn(30);
+        setOtp("");
+        toast.success("OTP resent");
+      } else {
+        toast.error(res.error || "Failed to resend OTP");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Network error");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="min-h-screen w-full bg-gradient-auth flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-[440px] animate-fade-in">
+        {/* Logo / Heading */}
         <div className="flex flex-col items-center gap-3 mb-6">
           <div className="h-14 w-14 rounded-2xl bg-white/15 backdrop-blur grid place-items-center shadow-fab">
             <Layers className="h-6 w-6 text-white" />
@@ -58,9 +118,12 @@ function LoginPage() {
         </div>
 
         {step === "mobile" ? (
+          /* ── Mobile number step ─────────────────────────────────────────── */
           <form onSubmit={sendOtp} className="glass rounded-2xl p-6 sm:p-7 space-y-5">
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-white/80">Mobile Number</Label>
+              <Label className="text-xs font-semibold uppercase tracking-wide text-white/80">
+                Mobile Number
+              </Label>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/70 text-sm font-medium pointer-events-none flex items-center gap-1.5">
                   <Phone className="h-4 w-4" /> +91
@@ -71,21 +134,33 @@ function LoginPage() {
                   onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
                   placeholder="10-digit mobile"
                   className="pl-[68px] bg-white/10 border-white/20 text-white placeholder:text-white/50 focus-visible:ring-white/40 h-11"
+                  disabled={loading}
                 />
               </div>
-              <p className="text-[11px] text-white/60 pt-1">We'll send a 6-digit OTP to verify your number.</p>
+              <p className="text-[11px] text-white/60 pt-1">
+                We'll send a 6-digit OTP to verify your number.
+              </p>
             </div>
 
-            <Button type="submit" className="w-full bg-gradient-primary text-primary-foreground hover:opacity-95 h-11 text-sm font-semibold">
-              Send OTP <ArrowRight className="h-4 w-4 ml-1.5" />
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-gradient-primary text-primary-foreground hover:opacity-95 h-11 text-sm font-semibold"
+            >
+              {loading ? "Sending…" : (
+                <>Send OTP <ArrowRight className="h-4 w-4 ml-1.5" /></>
+              )}
             </Button>
 
-            <p className="text-center text-sm text-white/70">
+            {/* <p className="text-center text-sm text-white/70">
               Don't have an account?{" "}
-              <Link to="/register" className="text-white font-medium hover:underline">Register</Link>
-            </p>
+              <Link to="/register" className="text-white font-medium hover:underline">
+                Register
+              </Link>
+            </p> */}
           </form>
         ) : (
+          /* ── OTP verification step ──────────────────────────────────────── */
           <form onSubmit={verify} className="glass rounded-2xl p-6 sm:p-7 space-y-5">
             <button
               type="button"
@@ -117,8 +192,12 @@ function LoginPage() {
               </InputOTP>
             </div>
 
-            <Button type="submit" className="w-full bg-gradient-primary text-primary-foreground hover:opacity-95 h-11 text-sm font-semibold">
-              Verify & Login
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-gradient-primary text-primary-foreground hover:opacity-95 h-11 text-sm font-semibold"
+            >
+              {loading ? "Verifying…" : "Verify & Login"}
             </Button>
 
             <div className="text-center text-sm text-white/70">
@@ -128,8 +207,9 @@ function LoginPage() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => { setResendIn(30); toast.success("OTP resent"); }}
-                  className="text-white font-medium hover:underline"
+                  onClick={resendOtp}
+                  disabled={loading}
+                  className="text-white font-medium hover:underline disabled:opacity-50"
                 >
                   Resend OTP
                 </button>

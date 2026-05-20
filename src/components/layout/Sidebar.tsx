@@ -16,6 +16,30 @@ export function Sidebar() {
   const logout = useAuth((s) => s.logout);
   const navigate = useNavigate();
 
+  const handleLogout = () => {
+    // Remove all sessions/storage items on logout
+    localStorage.removeItem("Loginmobilenumber");
+    localStorage.removeItem("auth-storage");
+    localStorage.removeItem("auth-token");
+    localStorage.removeItem("user-data");
+    
+    // Clear all session storage
+    sessionStorage.clear();
+    
+    // Optional: Clear all cookies
+    document.cookie.split(";").forEach((c) => {
+      document.cookie = c
+        .replace(/^ +/, "")
+        .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+    });
+    
+    // Call your logout function
+    logout();
+    
+    // Navigate to login
+    navigate({ to: "/login" });
+  };
+
   return (
     <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 bg-sidebar text-sidebar-foreground flex-col z-40">
       <div className="h-16 flex items-center gap-3 px-6 border-b border-sidebar-border">
@@ -51,7 +75,7 @@ export function Sidebar() {
 
       <div className="p-3 border-t border-sidebar-border">
         <button
-          onClick={() => { logout(); navigate({ to: "/login" }); }}
+          onClick={handleLogout}
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-all"
         >
           <LogOut className="h-4 w-4" /> Logout

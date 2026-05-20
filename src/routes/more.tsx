@@ -12,11 +12,31 @@ export const Route = createFileRoute("/more")({
 });
 
 const nav = [
-  { to: "/", label: "Home", icon: Home },
+  // { to: "/", label: "Home", icon: Home },
   { to: "/projects", label: "Project List", icon: ListChecks },
   { to: "/projects/new", label: "Add Project", icon: PlusCircle },
-  { to: "/profile", label: "Profile", icon: User },
+  // { to: "/profile", label: "Profile", icon: User },
 ];
+
+// Utility function to clear all storage
+const clearAllSessions = () => {
+  // Remove specific localStorage items
+  localStorage.removeItem("Loginmobilenumber");
+  localStorage.removeItem("auth-storage");
+  localStorage.removeItem("auth-token");
+  localStorage.removeItem("user-data");
+  localStorage.removeItem("persist:root");
+  
+  // Clear all session storage
+  sessionStorage.clear();
+  
+  // Clear all cookies
+  document.cookie.split(";").forEach((c) => {
+    document.cookie = c
+      .replace(/^ +/, "")
+      .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+  });
+};
 
 function MorePage() {
   const navigate = useNavigate();
@@ -24,6 +44,20 @@ function MorePage() {
   const logout = useAuth((s) => s.logout);
   const [logoutOpen, setLogoutOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
+
+  const handleLogout = () => {
+    clearAllSessions(); // Clear all storage
+    logout(); // Clear auth state
+    toast.success("Logged out successfully");
+    navigate({ to: "/login" });
+  };
+
+  const handleDeleteAccount = () => {
+    clearAllSessions(); // Clear all storage
+    logout(); // Clear auth state
+    toast.success("Account deleted successfully");
+    navigate({ to: "/login" });
+  };
 
   return (
     <AppLayout title="More">
@@ -33,16 +67,16 @@ function MorePage() {
           to="/profile"
           className="block bg-card border border-border rounded-2xl shadow-card overflow-hidden hover:border-primary/40 transition group"
         >
-          <div className="bg-gradient-primary h-16" />
-          <div className="px-5 pb-5 -mt-8 flex items-end gap-4">
-            <Avatar className="h-16 w-16 ring-4 ring-card">
-              <AvatarFallback className="bg-primary/20 text-primary font-display text-xl font-semibold">
+          <div className="bg-gradient-primary h-25" />
+          <div className="px-5 pb-5 -mt-20 flex items-end gap-4">
+            <Avatar className="h-16 w-16 ring-4 ring-card" >
+              <AvatarFallback className="bg-primary/20 text-white font-display text-xl font-semibold">
                 {user?.fullName?.split(" ").map((n) => n[0]).join("").slice(0, 2) || "U"}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0 pb-1">
-              <h2 className="font-display text-base font-semibold truncate">{user?.fullName ?? "User"}</h2>
-              <p className="text-xs text-muted-foreground truncate">Code · {user?.code ?? "—"}</p>
+              <h2 className="font-display text-base text-white font-semibold truncate">{user?.fullName ?? "User"}</h2>
+              <p className="text-xs text-white text-muted-foreground truncate">Code · {user?.code ?? "—"}</p>
             </div>
             <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition mb-2" />
           </div>
@@ -60,13 +94,13 @@ function MorePage() {
 
         <Section>
           <Row icon={LogOut} label="Logout" onClick={() => setLogoutOpen(true)} />
-          <Row icon={Trash2} label="Delete Account" danger onClick={() => setDeleteOpen(true)} />
+          {/* <Row icon={Trash2} label="Delete Account" danger onClick={() => setDeleteOpen(true)} /> */}
         </Section>
-
+{/* 
         <Section>
           <Row icon={Shield} label="Privacy Policy" to="/privacy" />
           <Row icon={FileText} label="Terms & Conditions" to="/terms" />
-        </Section>
+        </Section> */}
 
         <div className="text-center pt-2 pb-6">
           <p className="text-xs text-muted-foreground">Version 1.0.0</p>
@@ -80,7 +114,7 @@ function MorePage() {
         title="Logout?"
         description="Are you sure you want to logout?"
         confirmLabel="Logout"
-        onConfirm={() => { logout(); toast.success("Logged out"); navigate({ to: "/login" }); }}
+        onConfirm={handleLogout}
       />
       <ConfirmDialog
         open={deleteOpen}
@@ -89,7 +123,7 @@ function MorePage() {
         description="Are you sure? This action is permanent and cannot be undone."
         confirmLabel="Delete"
         variant="destructive"
-        onConfirm={() => { logout(); toast.success("Account deleted"); navigate({ to: "/login" }); }}
+        onConfirm={handleDeleteAccount}
       />
     </AppLayout>
   );
